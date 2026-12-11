@@ -1,14 +1,20 @@
-# When Can You Trust Your Explanations? A Robustness Analysis On Feature Importances
+# How Regularization Affects Explanation Robustness: Implications for Trustworthy Neural Networks
 
-This repository contains the code used for the paper "**When can you trust your explanations? A robustness analysis on feature importances**" (*Vascotto, Rodriguez, Bonaita, Bortolussi*), presented at the 3rd World Conference on eXplainable Artificial Intelligence, held in Istanbul (Turkey) on July 9-11, 2025.
+Repository containing the code and the analysis for my bachelor's thesis project on explanation robustness and regularization
 
-The paper can be found at this [link](https://doi.org/10.1007/978-3-032-08327-2_11).
+Main plots and comparisons can be found in ```regularization_analysis.ipynb``` and ```robustness_analysis.ipynb```
 
+The ```cnn_analysis``` folder contains future works on images datasets such as ```MNIST```, and convolutional NN.
 
-A summary of the proposed pipeline is presented in the following:
+```utils/fuse_bn.py``` contains the implementation of the fusion of BN layers with an adjacent FC or Convolutional layer, necessary to compute LRP attribution for BN regularized networks.
+
+The repository is forked from [here](https://doi.org/10.1007/978-3-032-08327-2_11).
+The original paper can be found at this [link](https://doi.org/10.1007/978-3-032-08327-2_11).
+
+A summary of the used pipeline is presented in the following:
 ![pipeline](https://github.com/ilariavascotto/XAI_robustness_analysis/blob/main/img/pipeline.png)
 
-### Folders and File Description
+### Pipeline's Folders and File Description
 
 The script ```neighbourhood_attr.py``` generates the neighbourhoods and the IG, DL and LRP attributions. These are then aggregated via ```aggregation.py``` and the robustness score is computed.
 ```tuning.ipynb``` should be used to tune the $k$-nn regressor and the choice of the threshold $r_{th}$. Chosen values presented in Appendix A are saved in ```parameters.joblib```.
@@ -22,5 +28,4 @@ Example:
 
 > python aggregation.py --dataset adult --model_name model1 --type test --agg ensemble --neigh medoid
 
-Note that only the results used for the paper images are shared in this repository, due to size-limit requirements. Results should be computed using the hyperparameters and neighbouhood specification details presented in the Appendix.
-
+Note that only some of the results are shared in this repository, due to size-limit requirements.

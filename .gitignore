@@ -180,13 +180,7 @@ cython_debug/
 # temporarily remove from the tracking the result folders for size limitations
 results_medoid/
 results_random/
-note/
-dataset/_raw
+notes/
 /datasets/mnist/Xtrain.pt
 /datasets/mnist/Xtrain_or.npy
 /datasets/mnist/Xval.pt
-/datasets/cifar10/Xtrain.pt
-/datasets/cifar10/Xtrain_or.npy
-/datasets/cifar10/Xval.pt
-/datasets/cifar10/Xval_or.npy
-/neigh_hyper_tuning.ipynb

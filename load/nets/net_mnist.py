@@ -28,7 +28,7 @@ def recover_net(net_name):
     if net_name == "CNN1":
         return CNN1()
     if net_name == "CNN1do":
-        return CNN1bn()
+        return CNN1do()
     if net_name == "CNN1bn":
         return CNN1bn()
     else:
@@ -54,6 +54,7 @@ class CNN1(nn.Module):
         self.softmax = nn.Softmax(dim=1)
 
     def forward(self, X):
+        X = X.reshape(-1, _in_, 28, 28)
         out = self.conv1(X)
         out = self.relu1(out)
         out = self.conv2(out)

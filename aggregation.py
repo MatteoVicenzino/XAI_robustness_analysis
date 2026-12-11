@@ -15,6 +15,7 @@ import load.load_dataset as ds
 from load import load_net
 
 import warnings
+
 warnings.filterwarnings('ignore')
 
 parser = argparse.ArgumentParser(description="pipeline")
@@ -22,8 +23,7 @@ parser.add_argument("--dataset", type=str, default="")
 parser.add_argument("--model_name", type=str, default="")
 parser.add_argument("--type", type=str, default="validation")
 parser.add_argument("--agg", type=str, default="ensemble")
-parser.add_argument("--neigh", type=str, default = "medoid")
-
+parser.add_argument("--neigh", type=str, default="medoid")
 
 args = parser.parse_args()
 args.seed = np.random.randint(1)
@@ -61,41 +61,38 @@ elif args.type == "test":
 else:
     raise ValueError("Please insert a valid type: 'validation' or 'test'.")
 
-num_points, num_ft_or = data.shape    
+num_points, num_ft_or = data.shape
 num_methods = 3
 
 attr_path = os.path.join(folder, "attributions.npy")
 neigh_size_path = os.path.join(folder, "neigh_size.npy")
 
-attributions = np.load(attr_path)
+attributions = np.load(attr_path, mmap_mode="r")
 neigh_size = np.load(neigh_size_path)
 
 num = np.max(neigh_size)
 
 print("Loaded")
 
-if agg =="ensemble":
-    aggregation = np.zeros(shape=(num_points, num, num_ft_or))
-    for idx in range(num_points):
-        dim_neigh = neigh_size[idx]
+aggregation = np.lib.format.open_memmap(os.path.join(folder, f"{agg}.npy"), mode="w+", dtype=np.float64,
+                                        shape=(num_points, num, num_ft_or))
+
+for idx in range(num_points):
+    dim_neigh = neigh_size[idx]
+    attr_idx = np.asarray(attributions[idx, :dim_neigh])
+
+    if agg == "ensemble":
         for i in range(dim_neigh):
-            aggregation[idx, i, :], _ = ut.ensemble(attributions[idx, i, : ,:])
-    
-    attributions = -np.abs(attributions)
+            aggregation[idx, i, :], _ = ut.ensemble(attr_idx[i])
 
-elif agg == "mean":
-    attr_norm = (attributions/norm(attributions, axis=2)[:, :, np.newaxis, :])
-    attr = np.nan_to_num(attr_norm)
+    elif agg == "mean":
+        attr_norm = np.nan_to_num(attr_idx / norm(attr_idx, axis=1)[:, np.newaxis, :])
+        mean = np.mean(attr_norm, axis=2)
+        aggregation[idx, :dim_neigh] = np.nan_to_num(mean / norm(mean, axis=1)[:, np.newaxis])
 
-    mean = np.mean(attr, axis=3)
-    mean = (mean/norm(mean, axis=2)[:, :, np.newaxis])
+aggregation.flush()
 
-    aggregation = np.nan_to_num(mean)
-
-np.save(os.path.join(folder, agg), aggregation)
-
-
-robustness = np.zeros(shape = (num_points, num_methods +1))
+robustness = np.zeros(shape=(num_points, num_methods + 1))
 
 for i in range(num_points):
     dim_neigh = neigh_size[i]
@@ -103,12 +100,15 @@ for i in range(num_points):
     if dim_neigh == 1:
         continue
 
-    for j in range(num_methods):
-        rho_ = rho(attributions[i, 0, :, j], attributions[i, 1:dim_neigh, :, j], axis=1).correlation
-        robustness[i,j] = np.mean(rho_)
-    
-    rho_ = rho(aggregation[i,0,:], aggregation[i, 1:dim_neigh, :], axis=1).correlation
-    robustness[i, 3] = np.mean(rho_)
+    attr_i = np.asarray(attributions[i, :dim_neigh])
+    if agg == "ensemble":
+        attr_i = -np.abs(attr_i)
 
+    for j in range(num_methods):
+        rho_ = rho(attr_i[0, :, j], attr_i[1:dim_neigh, :, j], axis=1).correlation
+        robustness[i, j] = np.mean(rho_)
+
+    rho_ = rho(aggregation[i, 0, :], aggregation[i, 1:dim_neigh, :], axis=1).correlation
+    robustness[i, 3] = np.mean(rho_)
 
 np.save(os.path.join(folder, f"robustness_{agg}_{args.neigh}"), robustness)
